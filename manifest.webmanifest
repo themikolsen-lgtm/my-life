@@ -1,0 +1,17 @@
+{
+  "name": "Ma vie, jour par jour",
+  "short_name": "Ma vie",
+  "description": "Note ta journée en 1 minute et suis ton évolution.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f2fc",
+  "theme_color": "#f5f2fc",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
