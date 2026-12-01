@@ -465,12 +465,12 @@ buildForm();load(today);renderAll();
 <script type="module">
 // ⬇️ Colle ici la configuration de ton projet Firebase (Paramètres du projet → Tes applications → Configuration)
 const firebaseConfig = {
-  apiKey: "A_REMPLIR",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyCaqKruBTZcWVOztEu-xVKZ49hPYix5R7A",
+  authDomain: "mlf-dade6.firebaseapp.com",
+  projectId: "mlf-dade6",
+  storageBucket: "mlf-dade6.firebasestorage.app",
+  messagingSenderId: "908710910596",
+  appId: "1:908710910596:web:74190ddfe9f50fdcee40d1"
 };
 const V="10.12.2";
 const $=s=>document.querySelector(s);
@@ -479,7 +479,7 @@ let mode="in";
 const setMode=m=>{mode=m;$("#tIn").setAttribute("aria-selected",m==="in");$("#tUp").setAttribute("aria-selected",m==="up");
  $("#aGo").textContent=m==="in"?"Se connecter":"Créer mon compte";$("#pw").autocomplete=m==="in"?"current-password":"new-password";$("#pwHint").hidden=m==="in";$("#forgot").hidden=m!=="in";msg("")};
 $("#tIn").onclick=()=>setMode("in");$("#tUp").onclick=()=>setMode("up");
-if(firebaseConfig.apiKey==="A_REMPLIR"){msg("Configuration Firebase manquante : colle ta configuration dans le fichier.");$("#aGo").disabled=true}
+if(!firebaseConfig.apiKey||firebaseConfig.apiKey==="A_REMPLIR"){msg("Configuration Firebase manquante : colle ta configuration dans le fichier.");$("#aGo").disabled=true}
 else{
  const [{initializeApp},A,F]=await Promise.all([
   import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
