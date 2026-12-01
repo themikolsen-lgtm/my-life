@@ -595,8 +595,12 @@ async function tryPin(){
 function press(k){if(!locked)return;if(k==="del"){pin=pin.slice(0,-1);paintDots();return}if(pin.length>=3)return;buzz();pin+=k;paintDots();$("#pmsg").textContent="";if(pin.length===3)setTimeout(tryPin,120)}
 $("#pad").onclick=e=>{const b=e.target.closest("button");if(!b)return;press(b.hasAttribute("data-del")?"del":b.dataset.d)};
 addEventListener("keydown",e=>{if(!locked)return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==="Backspace")press("del")});
-// se reverrouille si l'app reste en arrière-plan plus de 15 secondes
-document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(pending&&!locked&&Date.now()-hiddenAt>15000&&hiddenAt)lock()});
+// se reverrouille dès qu'on quitte l'app (autre app, autre onglet, écran éteint, retour arrière)
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&pending&&!locked)lock()});
+addEventListener("pagehide",()=>{if(pending&&!locked)lock()});
+addEventListener("pageshow",e=>{if(e.persisted&&pending)lock()});
+addEventListener("blur",()=>{hiddenAt=Date.now()});
+addEventListener("focus",()=>{if(pending&&!locked&&hiddenAt&&Date.now()-hiddenAt>3000)lock()});
 window.attachStore=(st,uid,mail)=>{pending={st,uid,mail};setMe(mail);lock()};
 window.detachStore=()=>{if(unsub)unsub();unsub=null;store=null;pending=null;DECOY=false;locked=false;$("#pinScr").hidden=true;days={};criteria=DEF.slice();buildQs();load(today);renderAll();setMe("");closeSheet()};
 // new day while app stays open
