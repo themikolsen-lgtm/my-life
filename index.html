@@ -108,6 +108,12 @@ textarea::placeholder{color:var(--mut)}
 .save i{width:8px;height:8px;border-radius:50%;background:var(--mut)}
 .save.ok i{background:var(--mint)}.save.wait i{background:var(--sun);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.3}}
+.validate{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:16px;min-height:58px;font-size:17px;transition:background .3s,box-shadow .3s,transform .1s}
+.validate svg{width:22px;height:22px}
+.validate.done{background:var(--mint);box-shadow:0 8px 20px #21c29e40}
+.validate.empty{opacity:.55}
+.toast{position:fixed;left:50%;top:calc(16px + var(--safe-t));transform:translate(-50%,-140%);background:var(--ink);color:var(--bg);font-weight:800;padding:12px 20px;border-radius:18px;z-index:50;box-shadow:0 10px 30px #0004;transition:transform .35s cubic-bezier(.2,.9,.2,1.2);white-space:nowrap}
+.toast.on{transform:translate(-50%,0)}
 .ghost{display:block;margin:6px auto 0;border:0;background:none;color:#d6336c;font-weight:700;font-size:14px;min-height:40px}
 /* stats */
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -147,6 +153,7 @@ details{margin-top:8px}summary{font-size:13px;font-weight:700;color:var(--mut);m
 .log button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;width:100%;background:var(--card);border-radius:20px;padding:10px 14px 10px 10px;box-shadow:var(--shadow);cursor:pointer}
 .log .sc{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;background:var(--c)}
 .log .d{font-weight:700}
+.draft{font-size:11px;font-weight:800;color:var(--orange);background:light-dark(#fff1e6,#3a2416);border-radius:8px;padding:2px 7px;margin-left:4px;vertical-align:2px}
 .log .t{color:var(--mut);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{background:var(--card);border-radius:var(--r);padding:28px 20px;text-align:center;color:var(--mut);box-shadow:var(--shadow)}
 .empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
@@ -237,7 +244,8 @@ details{margin-top:8px}summary{font-size:13px;font-weight:700;color:var(--mut);m
  <div class="sec"><h3>Comment ça va ?</h3><span>de 1 à 10</span></div>
  <div id="qs"></div>
  <div class="note"><label for="noteIn">Ce qui a marqué ta journée</label><textarea id="noteIn" placeholder="Un moment, une pensée, une victoire…"></textarea></div>
- <div class="save" id="save"><i></i><span id="saveT">Tout s'enregistre tout seul</span></div>
+ <button class="btn validate" id="validate" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="valT">Valider ma journée</span></button>
+ <div class="save" id="save"><i></i><span id="saveT">Brouillon enregistré automatiquement</span></div>
  <button class="ghost" id="clear" hidden>Effacer ce jour</button>
 </section>
 
@@ -274,6 +282,7 @@ details{margin-top:8px}summary{font-size:13px;font-weight:700;color:var(--mut);m
 </nav>
 </div>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="acctSheet" role="dialog" aria-label="Mon compte">
  <div class="grab"></div>
@@ -355,7 +364,8 @@ $("#clouds").innerHTML=CL.map(([x,y,s])=>`<g class="cl"><g transform="translate(
 function countTo(a){const el=$("#score");if(a==null){el.textContent="–";shown=null;return}
  const from=shown??a;shown=a;if(RM||from===a){el.textContent=f1(a);return}
  const t0=performance.now(),st=t=>{const k=Math.min(1,(t-t0)/450),e=1-(1-k)**3;el.textContent=f1(from+(a-from)*e);if(k<1&&shown===a)requestAnimationFrame(st)};requestAnimationFrame(st)}
-function burst(){if(RM)return;const b=$("#sparks");b.innerHTML=Array.from({length:18},(_,i)=>{const g=i/18*Math.PI*2,r=80+(i%3)*30;return `<span style="--dx:${Math.cos(g)*r}px;--dy:${Math.sin(g)*r}px;animation-delay:${(i%4)*40}ms"></span>`}).join("");setTimeout(()=>b.innerHTML="",1200)}
+function burst(from){if(RM)return;let b=$("#sparks");
+ if(from){const r=from.getBoundingClientRect();b=document.createElement("div");b.className="sparks";b.style.cssText=`position:fixed;left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;z-index:45`;document.body.append(b);setTimeout(()=>b.remove(),1300)}b.innerHTML=Array.from({length:18},(_,i)=>{const g=i/18*Math.PI*2,r=80+(i%3)*30;return `<span style="--dx:${Math.cos(g)*r}px;--dy:${Math.sin(g)*r}px;animation-delay:${(i%4)*40}ms"></span>`}).join("");setTimeout(()=>b.innerHTML="",1200)}
 function paintHero(user){
  const a=avg(form.scores),n=criteria.filter(c=>typeof form.scores[c.id]==="number").length,all=criteria.length,full=n===all&&all>0;
  countTo(a);
@@ -376,7 +386,7 @@ function paintHero(user){
 function renderDays(){
  const out=[];for(let i=20;i>=0;i--){const d=D(today);d.setDate(d.getDate()-i);const k=iso(d),a=days[k]?avg(days[k].scores):null;
   out.push(`<button class="day${k===cur?" sel":""}${a!=null?" done":""}" data-k="${k}" style="--c:${col(a)}" aria-label="${esc(fmt(k))}"><small>${esc(D(k).toLocaleDateString("fr-FR",{weekday:"short"}).replace(".",""))}</small><b>${D(k).getDate()}</b><i></i></button>`)}
- const el=$("#days");el.innerHTML=out.join("");const s=el.querySelector(".sel");if(s)s.scrollIntoView({inline:"center",block:"nearest"});
+ const el=$("#days");el.innerHTML=out.join("");const s=el.querySelector(".sel");if(s)el.scrollLeft=s.offsetLeft-el.clientWidth/2+s.clientWidth/2;
 }
 $("#days").onclick=e=>{const b=e.target.closest("[data-k]");if(b){buzz();load(b.dataset.k)}};
 
@@ -402,20 +412,31 @@ $("#qs").addEventListener("click",e=>{const b=e.target.closest(".info");if(!b)re
 $("#noteIn").addEventListener("input",e=>{form.note=e.target.value;queue()});
 
 function load(date,keep){
- cur=date;const d=days[date];form={scores:{...(d?.scores||{})},note:d?.note||""};dirty=false;lastV={};
- if(!keep){prevN=criteria.filter(c=>typeof form.scores[c.id]==="number").length;setSave(d?"ok":"",d?"Jour déjà noté":"Tout s'enregistre tout seul")}
+ cur=date;const d=days[date];form={scores:{...(d?.scores||{})},note:d?.note||"",validated:!!d?.validated};dirty=false;lastV={};
+ if(!keep){prevN=criteria.filter(c=>typeof form.scores[c.id]==="number").length;setSave(d?"ok":"",d?(d.validated?"Journée validée":"Brouillon enregistré"):"Brouillon enregistré automatiquement")}
  $("#dayTitle").textContent=date===today?"Aujourd'hui":fmt(date,{weekday:"long",day:"numeric",month:"long"}).replace(/^./,c=>c.toUpperCase());
  const h=new Date().getHours();$("#hello").textContent=date===today?(h<18?"Bonjour":"Bonsoir")+(email?", "+email.split("@")[0]:""):"Tu regardes un autre jour";
- fillQs();renderDays();
+ fillQs();renderDays();paintVal();
 }
+function paintVal(){const n=criteria.filter(c=>typeof form.scores[c.id]==="number").length,b=$("#validate");
+ b.classList.toggle("done",!!form.validated);b.classList.toggle("empty",!n&&!form.validated);
+ $("#valT").textContent=form.validated?"Journée validée":days[cur]?.validated?"Valider les changements":"Valider ma journée"}
+let tt=null;function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2200)}
+$("#validate").onclick=()=>{
+ const n=criteria.filter(c=>typeof form.scores[c.id]==="number").length;
+ if(!n){toast("Note au moins une question");buzz();return}
+ if(form.validated){toast("C'est déjà validé ✓");return}
+ clearTimeout(timer);form.validated=true;save();paintVal();burst($("#validate"));buzz();
+ toast(n<criteria.length?`Journée validée (${n} sur ${criteria.length})`:"Journée validée !");
+};
 function setSave(c,t){$("#save").className="save "+c;$("#saveT").textContent=t}
 
 /* ---------- saving ---------- */
-function queue(){dirty=true;setSave("wait","Enregistrement…");clearTimeout(timer);timer=setTimeout(save,600)}
+function queue(){dirty=true;if(form.validated){form.validated=false;paintVal()}else paintVal();setSave("wait","Enregistrement du brouillon…");clearTimeout(timer);timer=setTimeout(save,600)}
 function save(){
- const date=cur,body={date,scores:{...form.scores},note:form.note,avg:avg(form.scores),updated:Date.now()};
+ const date=cur,body={date,scores:{...form.scores},note:form.note,avg:avg(form.scores),validated:!!form.validated,updated:Date.now()};
  days[date]=body;dirty=false;renderAll();$("#clear").hidden=false;
- write(PF+date,body).then(ok=>{if(cur===date)setSave(ok?"ok":"",ok?"Enregistré":"Enregistré sur ce téléphone, envoi dès que possible")});
+ write(PF+date,body).then(ok=>{if(cur===date)setSave(ok?"ok":"",!ok?"Enregistré sur ce téléphone, envoi dès que possible":body.validated?"Journée validée et enregistrée":"Brouillon enregistré")});
 }
 function write(key,body){const p=(chain[key]||Promise.resolve()).then(async()=>{saveLocal();
  if(store){try{body?await store.doc(key).set(body):await store.doc(key).delete();return true}catch(e){}}return false});chain[key]=p.catch(()=>{});return p}
@@ -472,7 +493,7 @@ function renderMonths(){
 function renderLog(){
  const q=$("#search").value.trim().toLowerCase();
  const all=Object.keys(days).sort().reverse().filter(k=>!q||(days[k].note||"").toLowerCase().includes(q)||fmt(k).includes(q));
- $("#log").innerHTML=all.length?all.map(k=>{const a=days[k].avg??avg(days[k].scores);return `<li><button data-k="${esc(k)}"><span class="sc" style="--c:${col(a)};color:${tc(a)}">${f1(a)}</span><span><span class="d">${esc(fmt(k).replace(/^./,c=>c.toUpperCase()))}</span><br><span class="t">${esc(days[k].note||words(a))}</span></span></button></li>`}).join("")
+ $("#log").innerHTML=all.length?all.map(k=>{const a=days[k].avg??avg(days[k].scores);return `<li><button data-k="${esc(k)}"><span class="sc" style="--c:${col(a)};color:${tc(a)}">${f1(a)}</span><span><span class="d">${esc(fmt(k).replace(/^./,c=>c.toUpperCase()))}</span>${days[k].validated===false?' <span class="draft">brouillon</span>':""}<br><span class="t">${esc(days[k].note||words(a))}</span></span></button></li>`}).join("")
   :`<li class="empty"><b>${q?"Aucun résultat":"Ton journal est vide"}</b>${q?"Essaie un autre mot.":"Note ta journée dans l'onglet Aujourd'hui."}</li>`;
 }
 $("#search").oninput=renderLog;
