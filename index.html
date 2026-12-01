@@ -203,6 +203,19 @@ details{margin-top:8px}summary{font-size:13px;font-weight:700;color:var(--mut);m
 .amsg{text-align:center;font-weight:700;font-size:14px;min-height:22px;margin:12px 0 0}
 .amsg.err{color:#e03a6f}.amsg.ok{color:var(--mint)}
 .link{display:block;margin:6px auto 0;border:0;background:none;color:var(--pink);font-weight:700;min-height:44px}
+.pin{z-index:42}
+.pinbox{width:min(320px,100%);text-align:center}
+.pinbox h1{margin:0 0 18px;font-size:24px;font-weight:800}
+.dots{display:flex;justify-content:center;gap:18px;margin-bottom:6px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2.5px solid var(--ink);transition:background .15s,transform .15s}
+.dots i.on{background:var(--ink);transform:scale(1.1)}
+.dots.bad{animation:shake .4s}.dots.bad i{border-color:#e03a6f}.dots.bad i.on{background:#e03a6f}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.pmsg{min-height:22px;margin:4px 0 14px;font-weight:700;font-size:14px;color:#e03a6f}
+.pad{display:grid;grid-template-columns:repeat(3,76px);justify-content:center;gap:14px 22px}
+.pad button{width:76px;height:76px;border-radius:50%;border:0;background:var(--card);box-shadow:var(--shadow);font-size:28px;font-weight:700;transition:transform .1s,background .1s}
+.pad button:active{transform:scale(.92);background:var(--card2)}
+.pad [data-del]{background:none;box-shadow:none}.pad svg{width:28px;height:28px}
 .splash img,.splash svg{width:88px;height:88px;animation:bob 1.4s ease-in-out infinite}
 @keyframes dash{from{stroke-dashoffset:1}}
 @keyframes bob{50%{transform:translateY(-8px)}}
@@ -302,6 +315,21 @@ details{margin-top:8px}summary{font-size:13px;font-weight:700;color:var(--mut);m
  <div id="edList"></div>
  <button class="btn sec2" id="addQ" style="width:100%;flex:none">+ Ajouter une question</button>
  <div class="row"><button class="btn sec2" id="cancelQ">Annuler</button><button class="btn" id="saveQ">Enregistrer</button></div>
+</div>
+
+<div class="full pin" id="pinScr" hidden>
+ <div class="pinbox">
+  <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="26" fill="url(#lg2)"/><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4f8b"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient></defs><circle cx="50" cy="54" r="24" fill="#ffc21a"/><circle cx="43" cy="54" r="3" fill="#1f1838"/><circle cx="57" cy="54" r="3" fill="#1f1838"/><path d="M43 62 Q50 68 57 62" stroke="#1f1838" stroke-width="3" fill="none" stroke-linecap="round"/><g stroke="#ffe27a" stroke-width="5" stroke-linecap="round"><line x1="50" y1="14" x2="50" y2="22"/><line x1="22" y1="28" x2="28" y2="33"/><line x1="78" y1="28" x2="72" y2="33"/></g></svg>
+  <h1>Entre ton code</h1>
+  <div class="dots" id="dots" aria-live="polite"><i></i><i></i><i></i></div>
+  <p class="pmsg" id="pmsg"></p>
+  <div class="pad" id="pad">
+   <button data-d="1">1</button><button data-d="2">2</button><button data-d="3">3</button>
+   <button data-d="4">4</button><button data-d="5">5</button><button data-d="6">6</button>
+   <button data-d="7">7</button><button data-d="8">8</button><button data-d="9">9</button>
+   <span></span><button data-d="0">0</button><button data-del aria-label="Effacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11v14H9l-6-7z"/><path d="M13 9.5l5 5M18 9.5l-5 5"/></svg></button>
+  </div>
+ </div>
 </div>
 
 <div class="full splash" id="splash"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#ffc21a" stroke-width="7" stroke-linecap="round"><line x1="50" y1="4" x2="50" y2="14"/><line x1="17" y1="17" x2="24" y2="24"/><line x1="83" y1="17" x2="76" y2="24"/><line x1="4" y1="50" x2="14" y2="50"/><line x1="96" y1="50" x2="86" y2="50"/></g><circle cx="50" cy="56" r="30" fill="#ffc21a"/><circle cx="41" cy="56" r="3.5" fill="#1f1838"/><circle cx="59" cy="56" r="3.5" fill="#1f1838"/><path d="M42 66 Q50 73 58 66" stroke="#1f1838" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg></div>
@@ -438,9 +466,9 @@ function save(){
  days[date]=body;dirty=false;renderAll();$("#clear").hidden=false;
  write(PF+date,body).then(ok=>{if(cur===date)setSave(ok?"ok":"",!ok?"Enregistré sur ce téléphone, envoi dès que possible":body.validated?"Journée validée et enregistrée":"Brouillon enregistré")});
 }
-function write(key,body){const p=(chain[key]||Promise.resolve()).then(async()=>{saveLocal();
+function write(key,body){if(DECOY)return Promise.resolve(true);const p=(chain[key]||Promise.resolve()).then(async()=>{saveLocal();
  if(store){try{body?await store.doc(key).set(body):await store.doc(key).delete();return true}catch(e){}}return false});chain[key]=p.catch(()=>{});return p}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({criteria,days}))}catch(e){}}
+function saveLocal(){if(DECOY)return;try{localStorage.setItem(LS,JSON.stringify({criteria,days}))}catch(e){}}
 $("#clear").onclick=()=>{const d=cur;delete days[d];write(PF+d,null);load(d);renderAll();setSave("","Jour effacé")};
 
 /* ---------- stats ---------- */
@@ -523,11 +551,14 @@ if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceW
 
 /* ---------- account binding (Firebase below) ---------- */
 function setMe(mail){email=mail||"";const l=(email[0]||"?").toUpperCase();$$("#me,#me2,[data-me]").forEach(b=>b.textContent=l);$("#whoMail").textContent=email||"—"}
-window.attachStore=(st,uid,mail)=>{
+let pending=null,DECOY=false;
+function realAttach(){
+ const {st,uid,mail}=pending;DECOY=false;
  if(unsub)unsub();LS="ma-vie-fb-"+uid;criteria=DEF.slice();days={};
  try{const s=JSON.parse(localStorage.getItem(LS)||"null");if(s){if(s.criteria?.length)criteria=s.criteria;days=s.days||{}}}catch(e){}
  store=st;setMe(mail);buildQs();load(today);renderAll();go(location.hash.slice(1)||"today",false);
  unsub=store.onSnapshot(snap=>{
+  if(DECOY)return;
   const nd={};let cfg=null;
   for(const d of snap.docs){const v=d.data();if(d.id===CFG)cfg=v;else if(d.id.startsWith(PF)&&v?.date)nd[v.date]=v}
   const ch=cfg?.criteria?.length&&JSON.stringify(cfg.criteria)!==JSON.stringify(criteria);
@@ -535,8 +566,39 @@ window.attachStore=(st,uid,mail)=>{
   days=nd;saveLocal();if(ch)buildQs();if(!dirty)load(cur,true);renderAll();
   $("#whoState").textContent="Sauvegardé sur ton compte";$("#whoState").style.color="";
  },()=>{$("#whoState").textContent="Hors ligne : sauvegarde sur ce téléphone";$("#whoState").style.color="var(--orange)"});
-};
-window.detachStore=()=>{if(unsub)unsub();unsub=null;store=null;days={};criteria=DEF.slice();setMe("");closeSheet()};
+}
+/* fausse version : uniquement de belles journées, rien n'est lu ni enregistré */
+function fakeDays(){
+ const notes=["Super journée, plein d'énergie","Balade au soleil, trop bien","Bon repas entre amis","Journée calme et agréable","Très bonne nouvelle au travail","Soirée cinéma, parfait","Sport ce matin, je me sens au top","Rien de spécial, mais tout va bien","Week-end génial","Petit café en terrasse, le bonheur"];
+ const o={};let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+ for(let i=1;i<=50;i++){const d=D(today);d.setDate(d.getDate()-i);const k=iso(d);if(rnd()<.12)continue;
+  const sc={};criteria.forEach(c=>sc[c.id]=7+Math.floor(rnd()*4));
+  o[k]={date:k,scores:sc,note:rnd()<.6?notes[Math.floor(rnd()*notes.length)]:"",validated:true};o[k].avg=avg(sc)}
+ return o}
+function decoyAttach(){
+ if(unsub)unsub();unsub=null;store=null;DECOY=true;clearTimeout(timer);
+ criteria=DEF.slice();days=fakeDays();setMe(pending?.mail);buildQs();load(today);renderAll();go("today",false);
+ $("#whoState").textContent="Sauvegardé sur ton compte";$("#whoState").style.color="";
+}
+/* ---------- code PIN ---------- */
+const H={"af33ae0922bbd1db23db6eb6302c13ad9b0acd6d1648bb5ccf6f5ab1fcafde7a":"real","feec23da2a2410bed80c0ab9bda88a5f59dde48a200ea17eedc8b5bbcb04ac01":"decoy"};
+let pin="",locked=false,hiddenAt=0;
+async function hash(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("ma-vie:"+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function paintDots(){$$("#dots i").forEach((d,i)=>d.classList.toggle("on",i<pin.length))}
+function lock(){if(!pending)return;locked=true;pin="";paintDots();$("#pmsg").textContent="";closeSheet();$("#pinScr").hidden=false}
+async function tryPin(){
+ const m=H[await hash(pin)];
+ if(m){locked=false;$("#pinScr").hidden=true;pin="";paintDots();m==="real"?realAttach():decoyAttach();return}
+ buzz();const d=$("#dots");d.classList.add("bad");$("#pmsg").textContent="Code incorrect";
+ setTimeout(()=>{d.classList.remove("bad");pin="";paintDots()},450);
+}
+function press(k){if(!locked)return;if(k==="del"){pin=pin.slice(0,-1);paintDots();return}if(pin.length>=3)return;buzz();pin+=k;paintDots();$("#pmsg").textContent="";if(pin.length===3)setTimeout(tryPin,120)}
+$("#pad").onclick=e=>{const b=e.target.closest("button");if(!b)return;press(b.hasAttribute("data-del")?"del":b.dataset.d)};
+addEventListener("keydown",e=>{if(!locked)return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==="Backspace")press("del")});
+// se reverrouille si l'app reste en arrière-plan plus de 30 secondes
+document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(pending&&!locked&&Date.now()-hiddenAt>30000&&hiddenAt)lock()});
+window.attachStore=(st,uid,mail)=>{pending={st,uid,mail};setMe(mail);lock()};
+window.detachStore=()=>{if(unsub)unsub();unsub=null;store=null;pending=null;DECOY=false;locked=false;$("#pinScr").hidden=true;days={};criteria=DEF.slice();buildQs();load(today);renderAll();setMe("");closeSheet()};
 // new day while app stays open
 setInterval(()=>{const t=iso(new Date());if(t!==today){const was=cur===today;today=t;if(was)load(t);renderAll()}},60000);
 buildQs();load(today);
