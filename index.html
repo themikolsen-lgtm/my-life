@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Ma vie</title>
 <meta name="theme-color" content="#f5f2fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#110d20" media="(prefers-color-scheme: dark)">
@@ -29,6 +29,8 @@
 --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+html,body,button,a,input,label,.q,.pad{touch-action:manipulation}
+button,.pad,.tabs,.days,.dots{-webkit-user-select:none;user-select:none}
 html,body{margin:0;background:light-dark(#e9e3f7,#09070f);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -580,6 +582,11 @@ function decoyAttach(){
  criteria=DEF.slice();days=fakeDays();setMe(pending?.mail);buildQs();load(today);renderAll();go("today",false);
  $("#whoState").textContent="Sauvegardé sur ton compte";$("#whoState").style.color="";
 }
+/* pas de zoom au double appui ni au pincement */
+let lastTouch=0;
+document.addEventListener("touchend",e=>{const n=Date.now();if(n-lastTouch<350&&!e.target.closest("input,textarea"))e.preventDefault();lastTouch=n},{passive:false});
+document.addEventListener("gesturestart",e=>e.preventDefault());
+document.addEventListener("dblclick",e=>e.preventDefault());
 /* ---------- code PIN ---------- */
 const H={"af33ae0922bbd1db23db6eb6302c13ad9b0acd6d1648bb5ccf6f5ab1fcafde7a":"real","feec23da2a2410bed80c0ab9bda88a5f59dde48a200ea17eedc8b5bbcb04ac01":"decoy"};
 let pin="",locked=false,hiddenAt=0;
@@ -593,7 +600,7 @@ async function tryPin(){
  setTimeout(()=>{d.classList.remove("bad");pin="";paintDots()},450);
 }
 function press(k){if(!locked)return;if(k==="del"){pin=pin.slice(0,-1);paintDots();return}if(pin.length>=3)return;buzz();pin+=k;paintDots();$("#pmsg").textContent="";if(pin.length===3)setTimeout(tryPin,120)}
-$("#pad").onclick=e=>{const b=e.target.closest("button");if(!b)return;press(b.hasAttribute("data-del")?"del":b.dataset.d)};
+$("#pad").addEventListener("pointerdown",e=>{const b=e.target.closest("button");if(!b)return;e.preventDefault();press(b.hasAttribute("data-del")?"del":b.dataset.d)});
 addEventListener("keydown",e=>{if(!locked)return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==="Backspace")press("del")});
 // se reverrouille dès qu'on quitte l'app (autre app, autre onglet, écran éteint, retour arrière)
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&pending&&!locked)lock()});
